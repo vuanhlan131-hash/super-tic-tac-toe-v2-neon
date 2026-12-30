@@ -1,0 +1,1398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Super Tic Tac Toe</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-base: #0b0f19;
+      --bg-surface: #131a2a;
+      --bg-elevated: #1b2438;
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text-primary: #f1f5f9;
+      --text-muted: #94a3b8;
+
+      --x-color: #22d3ee;
+      --x-glow: rgba(34, 211, 238, 0.45);
+      --x-soft: rgba(34, 211, 238, 0.12);
+
+      --o-color: #fb7185;
+      --o-glow: rgba(251, 113, 133, 0.45);
+      --o-soft: rgba(251, 113, 133, 0.12);
+
+      --gold: #fbbf24;
+      --gold-glow: rgba(251, 191, 36, 0.4);
+      --cell-size: clamp(32px, 8.2vw, 50px);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(circle at 15% 15%, rgba(34, 211, 238, 0.09), transparent 40%),
+        radial-gradient(circle at 85% 85%, rgba(251, 113, 133, 0.09), transparent 40%),
+        var(--bg-base);
+      color: var(--text-primary);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 14px 36px;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 100;
+    }
+
+    header {
+      width: 100%;
+      max-width: 560px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      gap: 12px;
+    }
+
+    .title-group h1 {
+      font-size: clamp(1.3rem, 4vw, 1.75rem);
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      background: linear-gradient(90deg, var(--x-color), #e2e8f0 50%, var(--o-color));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    }
+
+    .icon-btn:hover {
+      background: var(--bg-elevated);
+      border-color: var(--border-strong);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.96);
+    }
+
+    .icon-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* Controls Bar */
+    .controls-bar {
+      width: 100%;
+      max-width: 560px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .segmented button {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .segmented button.active {
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+    }
+
+    .difficulty-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: opacity 0.2s;
+    }
+
+    .difficulty-wrap.hidden {
+      display: none;
+    }
+
+    /* Scoreboard */
+    .scoreboard {
+      width: 100%;
+      max-width: 560px;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .score-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: border-color 0.25s, box-shadow 0.25s;
+    }
+
+    .score-card.active-x {
+      border-color: var(--x-color);
+      box-shadow: 0 0 18px -4px var(--x-glow);
+    }
+
+    .score-card.active-o {
+      border-color: var(--o-color);
+      box-shadow: 0 0 18px -4px var(--o-glow);
+    }
+
+    .score-card.draws {
+      flex-direction: column;
+      justify-content: center;
+      min-width: 78px;
+      gap: 2px;
+      text-align: center;
+    }
+
+    .score-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .badge-mark {
+      font-size: 1rem;
+      font-weight: 900;
+    }
+
+    .badge-mark.x { color: var(--x-color); }
+    .badge-mark.o { color: var(--o-color); }
+
+    .score-value {
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .score-card.draws .score-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .score-card.draws .score-value {
+      font-size: 1.05rem;
+    }
+
+    /* Status Banner */
+    .status-bar {
+      width: 100%;
+      max-width: 560px;
+      min-height: 44px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 10px 16px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    #status-text {
+      font-size: 0.95rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .status-dot.x {
+      background: var(--x-color);
+      box-shadow: 0 0 10px var(--x-color);
+    }
+
+    .status-dot.o {
+      background: var(--o-color);
+      box-shadow: 0 0 10px var(--o-color);
+    }
+
+    .status-dot.win {
+      background: var(--gold);
+      box-shadow: 0 0 10px var(--gold);
+    }
+
+    .status-pill {
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(251, 191, 36, 0.14);
+      color: var(--gold);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      opacity: 0;
+      transform: scale(0.92);
+      transition: opacity 0.15s, transform 0.15s;
+      white-space: nowrap;
+    }
+
+    .status-pill.visible {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    /* Super Board */
+    .super-board {
+      display: grid;
+      grid-template-columns: repeat(3, auto);
+      gap: clamp(8px, 2vw, 14px);
+      padding: clamp(10px, 2.2vw, 16px);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 18px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+
+    .mini-board {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(3, var(--cell-size));
+      grid-template-rows: repeat(3, var(--cell-size));
+      gap: 4px;
+      padding: 6px;
+      background: #0e1422;
+      border-radius: 12px;
+      border: 2px solid transparent;
+      transition: border-color 0.2s, box-shadow 0.2s, opacity 0.2s, transform 0.2s;
+    }
+
+    .mini-board.active-x {
+      border-color: var(--x-color);
+      box-shadow: 0 0 18px -2px var(--x-glow), inset 0 0 12px -4px var(--x-glow);
+    }
+
+    .mini-board.active-o {
+      border-color: var(--o-color);
+      box-shadow: 0 0 18px -2px var(--o-glow), inset 0 0 12px -4px var(--o-glow);
+    }
+
+    .mini-board.inactive {
+      opacity: 0.42;
+    }
+
+    .mini-board.preview-target {
+      border-color: var(--gold) !important;
+      box-shadow: 0 0 16px -2px var(--gold-glow) !important;
+      opacity: 1 !important;
+    }
+
+    .mini-board.won-x,
+    .mini-board.won-o,
+    .mini-board.drawn {
+      opacity: 1;
+      pointer-events: none;
+    }
+
+    .mini-board.won-x {
+      border-color: rgba(34, 211, 238, 0.45);
+    }
+
+    .mini-board.won-o {
+      border-color: rgba(251, 113, 133, 0.45);
+    }
+
+    .mini-board.drawn {
+      border-color: rgba(148, 163, 184, 0.25);
+    }
+
+    .mini-board.super-win-cell {
+      border-color: var(--gold) !important;
+      box-shadow: 0 0 26px var(--gold-glow) !important;
+      animation: pulseWin 1.2s ease-in-out infinite alternate;
+    }
+
+    @keyframes pulseWin {
+      from { transform: scale(1); }
+      to { transform: scale(1.03); }
+    }
+
+    .mini-overlay {
+      position: absolute;
+      inset: 0;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: calc(var(--cell-size) * 2.1);
+      font-weight: 900;
+      pointer-events: none;
+      opacity: 0;
+      transform: scale(0.7);
+      transition: opacity 0.25s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .mini-board.won-x .mini-overlay {
+      opacity: 1;
+      transform: scale(1);
+      color: var(--x-color);
+      background: rgba(11, 15, 25, 0.8);
+      text-shadow: 0 0 24px var(--x-glow);
+    }
+
+    .mini-board.won-o .mini-overlay {
+      opacity: 1;
+      transform: scale(1);
+      color: var(--o-color);
+      background: rgba(11, 15, 25, 0.8);
+      text-shadow: 0 0 24px var(--o-glow);
+    }
+
+    .mini-board.drawn .mini-overlay {
+      opacity: 1;
+      transform: scale(1);
+      font-size: calc(var(--cell-size) * 0.65);
+      letter-spacing: 0.12em;
+      color: var(--text-muted);
+      background: rgba(11, 15, 25, 0.78);
+    }
+
+    /* Cells */
+    .cell {
+      width: var(--cell-size);
+      height: var(--cell-size);
+      border-radius: 7px;
+      background: var(--bg-elevated);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: calc(var(--cell-size) * 0.56);
+      font-weight: 900;
+      cursor: default;
+      position: relative;
+      transition: background 0.12s, transform 0.1s, border-color 0.15s;
+    }
+
+    .mini-board.playable .cell.empty {
+      cursor: pointer;
+    }
+
+    .mini-board.playable .cell.empty:hover {
+      background: #24304a;
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    .mini-board.playable.turn-x .cell.empty:hover::after {
+      content: "X";
+      color: var(--x-color);
+      opacity: 0.35;
+    }
+
+    .mini-board.playable.turn-o .cell.empty:hover::after {
+      content: "O";
+      color: var(--o-color);
+      opacity: 0.35;
+    }
+
+    .cell.mark-x {
+      color: var(--x-color);
+      text-shadow: 0 0 12px var(--x-glow);
+      animation: popIn 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .cell.mark-o {
+      color: var(--o-color);
+      text-shadow: 0 0 12px var(--o-glow);
+      animation: popIn 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .cell.last-move {
+      background: rgba(251, 191, 36, 0.15);
+      border-color: rgba(251, 191, 36, 0.55);
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.5); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    /* Footer Actions */
+    .footer-actions {
+      width: 100%;
+      max-width: 560px;
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 18px;
+      flex-wrap: wrap;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #06b6d4, #3b82f6);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 20px;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(6, 182, 212, 0.25);
+      transition: filter 0.15s, transform 0.1s;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.1);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.97);
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 8, 16, 0.78);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 200;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+    }
+
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      max-width: 440px;
+      width: 100%;
+      padding: 22px 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+      transform: translateY(10px);
+      transition: transform 0.2s;
+    }
+
+    .modal-backdrop.open .modal {
+      transform: translateY(0);
+    }
+
+    .modal h2 {
+      font-size: 1.2rem;
+      margin-bottom: 12px;
+      color: var(--text-primary);
+    }
+
+    .modal ul {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 18px;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      line-height: 1.5;
+    }
+
+    .modal li strong {
+      color: var(--text-primary);
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="confetti-canvas"></canvas>
+
+  <header>
+    <div class="title-group">
+      <h1>SUPER TIC TAC TOE</h1>
+    </div>
+    <div class="header-actions">
+      <button class="icon-btn" id="sound-btn" title="Toggle Sound">🔊</button>
+      <button class="icon-btn" id="help-btn" title="How to Play">? Rules</button>
+    </div>
+  </header>
+
+  <div class="controls-bar">
+    <div class="segmented" id="mode-selector">
+      <button data-mode="2p" class="active">2 Players</button>
+      <button data-mode="ai">vs AI</button>
+    </div>
+
+    <div class="difficulty-wrap hidden" id="difficulty-wrap">
+      <div class="segmented" id="difficulty-selector">
+        <button data-diff="easy">Easy</button>
+        <button data-diff="medium" class="active">Medium</button>
+        <button data-diff="hard">Hard</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="scoreboard">
+    <div class="score-card" id="card-x">
+      <div class="score-label">
+        <span class="badge-mark x">X</span>
+        <span id="label-x">Player X</span>
+      </div>
+      <div class="score-value" id="score-x">0</div>
+    </div>
+
+    <div class="score-card draws">
+      <div class="score-label">Draws</div>
+      <div class="score-value" id="score-d">0</div>
+    </div>
+
+    <div class="score-card" id="card-o">
+      <div class="score-label">
+        <span class="badge-mark o">O</span>
+        <span id="label-o">Player O</span>
+      </div>
+      <div class="score-value" id="score-o">0</div>
+    </div>
+  </div>
+
+  <div class="status-bar">
+    <div id="status-text">
+      <span class="status-dot x"></span>
+      <span>Player X's turn</span>
+    </div>
+    <span class="status-pill" id="status-pill">FREE MOVE</span>
+  </div>
+
+  <div class="super-board" id="super-board"></div>
+
+  <div class="footer-actions">
+    <button class="icon-btn" id="undo-btn" disabled>↩ Undo</button>
+    <button class="btn-primary" id="restart-btn">New Round</button>
+    <button class="icon-btn" id="reset-scores-btn">Reset Scores</button>
+  </div>
+
+  <!-- How to Play Modal -->
+  <div class="modal-backdrop" id="help-modal">
+    <div class="modal">
+      <h2>How to Play Super Tic Tac Toe</h2>
+      <ul>
+        <li><strong>Win 3 mini-boards in a row</strong> (horizontally, vertically, or diagonally) to win the super-board.</li>
+        <li><strong>Your move dictates the next board:</strong> The cell position you pick inside a mini-board sends your opponent to the corresponding mini-board on the big grid.</li>
+        <li><strong>Strategic preview:</strong> Hovering over a valid cell highlights the destination mini-board in gold (or shows <strong>FREE MOVE</strong> if that board is already finished).</li>
+        <li><strong>Free Moves:</strong> If you are sent to a mini-board that is already won or drawn, you can play in <em>any</em> open mini-board.</li>
+      </ul>
+      <div class="modal-footer">
+        <button class="btn-primary" id="close-help-btn">Got it</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const WIN_LINES = [
+        [0, 1, 2], [3, 4, 5], [6, 7, 8],
+        [0, 3, 6], [1, 4, 7], [2, 5, 8],
+        [0, 4, 8], [2, 4, 6]
+      ];
+
+      // --- State ---
+      let boards = [];
+      let miniWinners = [];
+      let currentPlayer = "X";
+      let nextBoard = null; // null = any open board
+      let gameOver = false;
+      let winner = null;
+      let superWinLine = null;
+      let lastMove = null;
+      let history = [];
+
+      let mode = "2p"; // "2p" | "ai"
+      let difficulty = "medium"; // "easy" | "medium" | "hard"
+      let aiThinking = false;
+      let aiTimer = null;
+      let muted = false;
+
+      let scores = { X: 0, O: 0, D: 0 };
+
+      // --- DOM Elements ---
+      const superBoardEl = document.getElementById("super-board");
+      const statusTextEl = document.getElementById("status-text");
+      const statusPillEl = document.getElementById("status-pill");
+      const scoreXEl = document.getElementById("score-x");
+      const scoreOEl = document.getElementById("score-o");
+      const scoreDEl = document.getElementById("score-d");
+      const cardXEl = document.getElementById("card-x");
+      const cardOEl = document.getElementById("card-o");
+      const labelXEl = document.getElementById("label-x");
+      const labelOEl = document.getElementById("label-o");
+      const undoBtn = document.getElementById("undo-btn");
+      const restartBtn = document.getElementById("restart-btn");
+      const resetScoresBtn = document.getElementById("reset-scores-btn");
+      const soundBtn = document.getElementById("sound-btn");
+      const helpBtn = document.getElementById("help-btn");
+      const helpModal = document.getElementById("help-modal");
+      const closeHelpBtn = document.getElementById("close-help-btn");
+      const modeSelector = document.getElementById("mode-selector");
+      const diffWrap = document.getElementById("difficulty-wrap");
+      const diffSelector = document.getElementById("difficulty-selector");
+
+      let miniBoardEls = [];
+      let cellEls = [];
+
+      // --- Web Audio Synth ---
+      let audioCtx = null;
+
+      function getAudioCtx() {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (audioCtx && audioCtx.state === "suspended") {
+          audioCtx.resume();
+        }
+        return audioCtx;
+      }
+
+      function playTone(freq, duration, type = "sine", volume = 0.12, delay = 0) {
+        if (muted) return;
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+
+        const now = ctx.currentTime + delay;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(volume, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      }
+
+      const sfx = {
+        moveX: () => playTone(520, 0.09, "triangle", 0.11),
+        moveO: () => playTone(390, 0.09, "triangle", 0.11),
+        miniWin: () => {
+          playTone(523.25, 0.12, "sine", 0.12, 0);
+          playTone(659.25, 0.16, "sine", 0.12, 0.08);
+        },
+        gameWin: () => {
+          [523.25, 659.25, 783.99, 1046.5].forEach((f, i) =>
+            playTone(f, 0.22, "triangle", 0.13, i * 0.09)
+          );
+        },
+        draw: () => {
+          playTone(330, 0.15, "sine", 0.1, 0);
+          playTone(293.66, 0.22, "sine", 0.1, 0.12);
+        },
+        undo: () => playTone(280, 0.08, "sine", 0.08)
+      };
+
+      // --- Confetti ---
+      const confettiCanvas = document.getElementById("confetti-canvas");
+      const confettiCtx = confettiCanvas.getContext("2d");
+      let confettiParticles = [];
+      let confettiAnimId = null;
+
+      function resizeConfetti() {
+        confettiCanvas.width = window.innerWidth;
+        confettiCanvas.height = window.innerHeight;
+      }
+      window.addEventListener("resize", resizeConfetti);
+      resizeConfetti();
+
+      function launchConfetti(winPlayer) {
+        const palette =
+          winPlayer === "X"
+            ? ["#22d3ee", "#38bdf8", "#fbbf24", "#e2e8f0"]
+            : ["#fb7185", "#f43f5e", "#fbbf24", "#e2e8f0"];
+
+        confettiParticles = Array.from({ length: 110 }, () => ({
+          x: window.innerWidth * (0.2 + Math.random() * 0.6),
+          y: window.innerHeight * 0.25,
+          vx: (Math.random() - 0.5) * 14,
+          vy: -Math.random() * 11 - 3,
+          size: Math.random() * 7 + 4,
+          color: palette[Math.floor(Math.random() * palette.length)],
+          rot: Math.random() * Math.PI * 2,
+          vRot: (Math.random() - 0.5) * 0.25,
+          life: 1
+        }));
+
+        if (confettiAnimId) cancelAnimationFrame(confettiAnimId);
+        animateConfetti();
+      }
+
+      function animateConfetti() {
+        confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+        let alive = false;
+
+        for (const p of confettiParticles) {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.28;
+          p.vx *= 0.99;
+          p.rot += p.vRot;
+          p.life -= 0.008;
+
+          if (p.life > 0 && p.y < confettiCanvas.height + 20) {
+            alive = true;
+            confettiCtx.save();
+            confettiCtx.globalAlpha = Math.max(0, p.life);
+            confettiCtx.translate(p.x, p.y);
+            confettiCtx.rotate(p.rot);
+            confettiCtx.fillStyle = p.color;
+            confettiCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+            confettiCtx.restore();
+          }
+        }
+
+        if (alive) {
+          confettiAnimId = requestAnimationFrame(animateConfetti);
+        } else {
+          confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+          confettiAnimId = null;
+        }
+      }
+
+      // --- Board Creation ---
+      function buildBoardDOM() {
+        superBoardEl.innerHTML = "";
+        miniBoardEls = [];
+        cellEls = [];
+
+        for (let b = 0; b < 9; b++) {
+          const mb = document.createElement("div");
+          mb.className = "mini-board";
+          mb.dataset.board = b;
+          const cells = [];
+
+          for (let c = 0; c < 9; c++) {
+            const cell = document.createElement("div");
+            cell.className = "cell empty";
+            cell.dataset.board = b;
+            cell.dataset.cell = c;
+
+            cell.addEventListener("click", () => handleHumanClick(b, c));
+            cell.addEventListener("mouseenter", () => handleCellHover(b, c));
+            cell.addEventListener("mouseleave", clearPreview);
+
+            mb.appendChild(cell);
+            cells.push(cell);
+          }
+
+          const overlay = document.createElement("div");
+          overlay.className = "mini-overlay";
+          mb.appendChild(overlay);
+
+          superBoardEl.appendChild(mb);
+          miniBoardEls.push(mb);
+          cellEls.push(cells);
+        }
+      }
+
+      // --- Game Logic ---
+      function findWinLine(grid, player) {
+        for (const line of WIN_LINES) {
+          if (grid[line[0]] === player && grid[line[1]] === player && grid[line[2]] === player) {
+            return line;
+          }
+        }
+        return null;
+      }
+
+      function isMiniFull(grid) {
+        for (let i = 0; i < 9; i++) {
+          if (grid[i] === null) return false;
+        }
+        return true;
+      }
+
+      function isValidMove(b, c) {
+        if (gameOver || aiThinking) return false;
+        if (miniWinners[b] !== null) return false;
+        if (boards[b][c] !== null) return false;
+        if (nextBoard !== null && nextBoard !== b) return false;
+        return true;
+      }
+
+      function saveSnapshot() {
+        history.push({
+          boards: boards.map(arr => arr.slice()),
+          miniWinners: miniWinners.slice(),
+          currentPlayer,
+          nextBoard,
+          gameOver,
+          winner,
+          superWinLine: superWinLine ? superWinLine.slice() : null,
+          lastMove: lastMove ? { ...lastMove } : null,
+          scores: { ...scores }
+        });
+      }
+
+      function applyMove(b, c, playAudio = true) {
+        saveSnapshot();
+        clearPreview();
+
+        boards[b][c] = currentPlayer;
+        lastMove = { b, c };
+
+        let wonMini = false;
+        if (findWinLine(boards[b], currentPlayer)) {
+          miniWinners[b] = currentPlayer;
+          wonMini = true;
+        } else if (isMiniFull(boards[b])) {
+          miniWinners[b] = "D";
+        }
+
+        const sLine = findWinLine(miniWinners, currentPlayer);
+        if (sLine) {
+          gameOver = true;
+          winner = currentPlayer;
+          superWinLine = sLine;
+          scores[currentPlayer]++;
+          nextBoard = null;
+          if (playAudio) sfx.gameWin();
+          launchConfetti(currentPlayer);
+        } else if (miniWinners.every(w => w !== null)) {
+          gameOver = true;
+          winner = "D";
+          scores.D++;
+          nextBoard = null;
+          if (playAudio) sfx.draw();
+        } else {
+          if (playAudio) {
+            if (wonMini) sfx.miniWin();
+            else if (currentPlayer === "X") sfx.moveX();
+            else sfx.moveO();
+          }
+          nextBoard = miniWinners[c] === null ? c : null;
+          currentPlayer = currentPlayer === "X" ? "O" : "X";
+        }
+
+        render();
+      }
+
+      function handleHumanClick(b, c) {
+        if (!isValidMove(b, c)) return;
+        if (mode === "ai" && currentPlayer === "O") return;
+
+        applyMove(b, c, true);
+
+        if (!gameOver && mode === "ai" && currentPlayer === "O") {
+          scheduleAIMove();
+        }
+      }
+
+      // --- Strategic Hover Preview ---
+      function handleCellHover(b, c) {
+        if (!isValidMove(b, c)) return;
+        if (mode === "ai" && currentPlayer === "O") return;
+
+        clearPreview();
+
+        // Check if target board c will be open AFTER playing (b, c)
+        let targetWillBeClosed = miniWinners[c] !== null;
+        if (!targetWillBeClosed && b === c) {
+          const sim = boards[b].slice();
+          sim[c] = currentPlayer;
+          if (findWinLine(sim, currentPlayer) || isMiniFull(sim)) {
+            targetWillBeClosed = true;
+          }
+        }
+
+        if (targetWillBeClosed) {
+          statusPillEl.textContent = "SENDS TO: FREE MOVE";
+          statusPillEl.classList.add("visible");
+        } else {
+          miniBoardEls[c].classList.add("preview-target");
+        }
+      }
+
+      function clearPreview() {
+        miniBoardEls.forEach(el => el.classList.remove("preview-target"));
+        updateStatusPill();
+      }
+
+      function updateStatusPill() {
+        if (!gameOver && nextBoard === null && lastMove !== null) {
+          statusPillEl.textContent = "FREE MOVE";
+          statusPillEl.classList.add("visible");
+        } else {
+          statusPillEl.classList.remove("visible");
+        }
+      }
+
+      // --- AI Engine (Easy / Medium / Hard Alpha-Beta Minimax) ---
+      function getValidMoves(stBoards, stMiniWinners, stNextBoard) {
+        const moves = [];
+        const targetBoards =
+          stNextBoard !== null && stMiniWinners[stNextBoard] === null
+            ? [stNextBoard]
+            : [0, 1, 2, 3, 4, 5, 6, 7, 8].filter(i => stMiniWinners[i] === null);
+
+        for (const b of targetBoards) {
+          for (let c = 0; c < 9; c++) {
+            if (stBoards[b][c] === null) moves.push([b, c]);
+          }
+        }
+        return moves;
+      }
+
+      function evaluateLine(a, b, c, player, opp) {
+        let p = 0, o = 0;
+        if (a === player) p++; else if (a === opp) o++;
+        if (b === player) p++; else if (b === opp) o++;
+        if (c === player) p++; else if (c === opp) o++;
+        if (p > 0 && o > 0) return 0;
+        if (p === 2) return 1;
+        if (o === 2) return -1;
+        return 0;
+      }
+
+      function evaluateState(stBoards, stMiniWinners) {
+        const ai = "O", hu = "X";
+        if (findWinLine(stMiniWinners, ai)) return 100000;
+        if (findWinLine(stMiniWinners, hu)) return -100000;
+
+        let score = 0;
+        const posWeight = [3, 1, 3, 1, 5, 1, 3, 1, 3];
+
+        // Super-board potential & control
+        for (let i = 0; i < 9; i++) {
+          if (stMiniWinners[i] === ai) score += 90 + posWeight[i] * 8;
+          else if (stMiniWinners[i] === hu) score -= 90 + posWeight[i] * 8;
+        }
+
+        for (const [i, j, k] of WIN_LINES) {
+          score += evaluateLine(stMiniWinners[i], stMiniWinners[j], stMiniWinners[k], ai, hu) * 320;
+        }
+
+        // Open mini-boards evaluation
+        for (let b = 0; b < 9; b++) {
+          if (stMiniWinners[b] !== null) continue;
+          const grid = stBoards[b];
+          const bw = posWeight[b];
+
+          for (const [i, j, k] of WIN_LINES) {
+            score += evaluateLine(grid[i], grid[j], grid[k], ai, hu) * (12 + bw * 2);
+          }
+          if (grid[4] === ai) score += 4 + bw;
+          else if (grid[4] === hu) score -= 4 + bw;
+        }
+
+        return score;
+      }
+
+      function minimax(stBoards, stMiniWinners, stNextBoard, depth, alpha, beta, maximizing) {
+        const aiWin = findWinLine(stMiniWinners, "O");
+        if (aiWin) return 100000 + depth;
+        const huWin = findWinLine(stMiniWinners, "X");
+        if (huWin) return -100000 - depth;
+
+        const moves = getValidMoves(stBoards, stMiniWinners, stNextBoard);
+        if (moves.length === 0) return 0;
+        if (depth === 0) return evaluateState(stBoards, stMiniWinners);
+
+        const player = maximizing ? "O" : "X";
+
+        // Move ordering: prioritize center & corners
+        moves.sort((m1, m2) => {
+          const w = [2, 1, 2, 1, 3, 1, 2, 1, 2];
+          return w[m2[1]] - w[m1[1]];
+        });
+
+        if (maximizing) {
+          let best = -Infinity;
+          for (const [b, c] of moves) {
+            const prevMini = stMiniWinners[b];
+            stBoards[b][c] = player;
+            if (findWinLine(stBoards[b], player)) stMiniWinners[b] = player;
+            else if (isMiniFull(stBoards[b])) stMiniWinners[b] = "D";
+
+            const nextB = stMiniWinners[c] === null ? c : null;
+            const val = minimax(stBoards, stMiniWinners, nextB, depth - 1, alpha, beta, false);
+
+            stBoards[b][c] = null;
+            stMiniWinners[b] = prevMini;
+
+            if (val > best) best = val;
+            if (val > alpha) alpha = val;
+            if (beta <= alpha) break;
+          }
+          return best;
+        } else {
+          let best = Infinity;
+          for (const [b, c] of moves) {
+            const prevMini = stMiniWinners[b];
+            stBoards[b][c] = player;
+            if (findWinLine(stBoards[b], player)) stMiniWinners[b] = player;
+            else if (isMiniFull(stBoards[b])) stMiniWinners[b] = "D";
+
+            const nextB = stMiniWinners[c] === null ? c : null;
+            const val = minimax(stBoards, stMiniWinners, nextB, depth - 1, alpha, beta, true);
+
+            stBoards[b][c] = null;
+            stMiniWinners[b] = prevMini;
+
+            if (val < best) best = val;
+            if (val < beta) beta = val;
+            if (beta <= alpha) break;
+          }
+          return best;
+        }
+      }
+
+      function chooseAIMove() {
+        const stBoards = boards.map(arr => arr.slice());
+        const stMiniWinners = miniWinners.slice();
+        const moves = getValidMoves(stBoards, stMiniWinners, nextBoard);
+        if (moves.length === 0) return null;
+
+        if (difficulty === "easy") {
+          return moves[Math.floor(Math.random() * moves.length)];
+        }
+
+        // Depth scaled by branching factor so Hard stays fast and responsive
+        let depth;
+        if (difficulty === "medium") {
+          if (Math.random() < 0.28) {
+            return moves[Math.floor(Math.random() * moves.length)];
+          }
+          depth = moves.length > 18 ? 1 : 2;
+        } else {
+          depth = moves.length > 25 ? 2 : moves.length > 12 ? 3 : 4;
+        }
+
+        let bestScore = -Infinity;
+        let bestMoves = [];
+
+        for (const [b, c] of moves) {
+          const prevMini = stMiniWinners[b];
+          stBoards[b][c] = "O";
+          if (findWinLine(stBoards[b], "O")) stMiniWinners[b] = "O";
+          else if (isMiniFull(stBoards[b])) stMiniWinners[b] = "D";
+
+          const nextB = stMiniWinners[c] === null ? c : null;
+          const score = minimax(stBoards, stMiniWinners, nextB, depth - 1, -Infinity, Infinity, false);
+
+          stBoards[b][c] = null;
+          stMiniWinners[b] = prevMini;
+
+          if (score > bestScore) {
+            bestScore = score;
+            bestMoves = [[b, c]];
+          } else if (score === bestScore) {
+            bestMoves.push([b, c]);
+          }
+        }
+
+        return bestMoves[Math.floor(Math.random() * bestMoves.length)];
+      }
+
+      function scheduleAIMove() {
+        aiThinking = true;
+        render();
+
+        aiTimer = setTimeout(() => {
+          aiTimer = null;
+          if (gameOver || mode !== "ai" || currentPlayer !== "O") {
+            aiThinking = false;
+            render();
+            return;
+          }
+          const move = chooseAIMove();
+          aiThinking = false;
+          if (move) {
+            applyMove(move[0], move[1], true);
+          }
+        }, 420);
+      }
+
+      // --- Undo ---
+      function undoMove() {
+        if (history.length === 0) return;
+
+        if (aiTimer) {
+          clearTimeout(aiTimer);
+          aiTimer = null;
+          aiThinking = false;
+        }
+
+        let snap;
+        if (mode === "ai") {
+          // Pop back to human's ('X') turn
+          do {
+            snap = history.pop();
+          } while (snap && snap.currentPlayer !== "X" && history.length > 0);
+        } else {
+          snap = history.pop();
+        }
+
+        if (!snap) return;
+
+        boards = snap.boards;
+        miniWinners = snap.miniWinners;
+        currentPlayer = snap.currentPlayer;
+        nextBoard = snap.nextBoard;
+        gameOver = snap.gameOver;
+        winner = snap.winner;
+        superWinLine = snap.superWinLine;
+        lastMove = snap.lastMove;
+        scores = snap.scores;
+
+        sfx.undo();
+        render();
+      }
+
+      // --- Render ---
+      function render() {
+        const isHumanTurn = !(mode === "ai" && currentPlayer === "O");
+
+        for (let b = 0; b < 9; b++) {
+          const mb = miniBoardEls[b];
+          const overlay = mb.lastElementChild;
+          const mw = miniWinners[b];
+          const isPlayable =
+            !gameOver &&
+            !aiThinking &&
+            isHumanTurn &&
+            mw === null &&
+            (nextBoard === null || nextBoard === b);
+          const isTargetActive =
+            !gameOver && mw === null && (nextBoard === null || nextBoard === b);
+
+          mb.className = "mini-board";
+          if (mw === "X") {
+            mb.classList.add("won-x");
+            overlay.textContent = "X";
+          } else if (mw === "O") {
+            mb.classList.add("won-o");
+            overlay.textContent = "O";
+          } else if (mw === "D") {
+            mb.classList.add("drawn");
+            overlay.textContent = "DRAW";
+          } else {
+            overlay.textContent = "";
+            if (isTargetActive) {
+              mb.classList.add(currentPlayer === "X" ? "active-x" : "active-o");
+            } else {
+              mb.classList.add("inactive");
+            }
+          }
+
+          if (isPlayable) {
+            mb.classList.add("playable", currentPlayer === "X" ? "turn-x" : "turn-o");
+          }
+
+          if (superWinLine && superWinLine.includes(b)) {
+            mb.classList.add("super-win-cell");
+          }
+
+          for (let c = 0; c < 9; c++) {
+            const cell = cellEls[b][c];
+            const val = boards[b][c];
+            cell.className = "cell";
+            if (val === "X") {
+              cell.textContent = "X";
+              cell.classList.add("mark-x");
+            } else if (val === "O") {
+              cell.textContent = "O";
+              cell.classList.add("mark-o");
+            } else {
+              cell.textContent = "";
+              cell.classList.add("empty");
+            }
+
+            if (lastMove && lastMove.b === b && lastMove.c === c) {
+              cell.classList.add("last-move");
+            }
+          }
+        }
+
+        // Scoreboard
+        scoreXEl.textContent = scores.X;
+        scoreOEl.textContent = scores.O;
+        scoreDEl.textContent = scores.D;
+
+        labelXEl.textContent = mode === "ai" ? "You" : "Player X";
+        labelOEl.textContent =
+          mode === "ai"
+            ? `AI (${difficulty[0].toUpperCase() + difficulty.slice(1)})`
+            : "Player O";
+
+        cardXEl.classList.toggle("active-x", !gameOver && currentPlayer === "X");
+        cardOEl.classList.toggle("active-o", !gameOver && currentPlayer === "O");
+
+        // Status text
+        if (gameOver) {
+          if (winner === "D") {
+            statusTextEl.innerHTML = `<span class="status-dot win"></span><span>It's a Draw!</span>`;
+          } else {
+            const winName =
+              mode === "ai"
+                ? winner === "X" ? "You win the game!" : "AI wins the game!"
+                : `Player ${winner} wins the game!`;
+            statusTextEl.innerHTML = `<span class="status-dot win"></span><span>${winName}</span>`;
+          }
+        } else if (aiThinking) {
+          statusTextEl.innerHTML = `<span class="status-dot o"></span><span>AI is thinking...</span>`;
+        } else {
+          const turnName =
+            mode === "ai"
+              ? currentPlayer === "X" ? "Your turn" : "AI's turn"
+              : `Player ${currentPlayer}'s turn`;
+          const dotClass = currentPlayer === "X" ? "x" : "o";
+          statusTextEl.innerHTML = `<span class="status-dot ${dotClass}"></span><span>${turnName}</span>`;
+        }
+
+        updateStatusPill();
+        undoBtn.disabled = history.length === 0;
+      }
+
+      // --- Init & Controls ---
+      function startNewRound() {
+        if (aiTimer) {
+          clearTimeout(aiTimer);
+          aiTimer = null;
+        }
+        boards = Array.from({ length: 9 }, () => Array(9).fill(null));
+        miniWinners = Array(9).fill(null);
+        currentPlayer = "X";
+        nextBoard = null;
+        gameOver = false;
+        winner = null;
+        superWinLine = null;
+        lastMove = null;
+        history = [];
+        aiThinking = false;
+        render();
+      }
+
+      modeSelector.addEventListener("click", e => {
+        const btn = e.target.closest("button");
+        if (!btn) return;
+        const newMode = btn.dataset.mode;
+        if (newMode === mode) return;
+
+        mode = newMode;
+        modeSelector.querySelectorAll("button").forEach(b =>
+          b.classList.toggle("active", b.dataset.mode === mode)
+        );
+        diffWrap.classList.toggle("hidden", mode !== "ai");
+        scores = { X: 0, O: 0, D: 0 };
+        startNewRound();
+      });
+
+      diffSelector.addEventListener("click", e => {
+        const btn = e.target.closest("button");
+        if (!btn) return;
+        difficulty = btn.dataset.diff;
+        diffSelector.querySelectorAll("button").forEach(b =>
+          b.classList.toggle("active", b.dataset.diff === difficulty)
+        );
+        render();
+      });
+
+      undoBtn.addEventListener("click", undoMove);
+      restartBtn.addEventListener("click", startNewRound);
+
+      resetScoresBtn.addEventListener("click", () => {
+        scores = { X: 0, O: 0, D: 0 };
+        render();
+      });
+
+      soundBtn.addEventListener("click", () => {
+        muted = !muted;
+        soundBtn.textContent = muted ? "🔇" : "🔊";
+      });
+
+      helpBtn.addEventListener("click", () => helpModal.classList.add("open"));
+      closeHelpBtn.addEventListener("click", () => helpModal.classList.remove("open"));
+      helpModal.addEventListener("click", e => {
+        if (e.target === helpModal) helpModal.classList.remove("open");
+      });
+
+      buildBoardDOM();
+      startNewRound();
+    })();
+  </script>
+</body>
+</html>
